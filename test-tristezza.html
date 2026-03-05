@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Test Tristezza (1–10)</title>
+  <style>
+    :root { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+    body { margin: 0; background:#0b0f14; color:#e8eef7; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 28px 18px; }
+    .card { background:#121a24; border:1px solid #223145; border-radius:16px; padding:22px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+    h1 { margin: 0 0 8px; font-size: 22px; }
+    p { margin: 10px 0; line-height: 1.45; color:#cdd8e7; }
+    .muted { color:#98a8bf; font-size: 13px; }
+    .bar { height:10px; background:#0b0f14; border:1px solid #223145; border-radius:999px; overflow:hidden; margin: 14px 0 6px; }
+    .bar > div { height:100%; width:0%; background:#4aa3ff; transition: width .25s ease; }
+    .q { font-size: 18px; margin: 16px 0 8px; color:#e8eef7; }
+    .scale { display:flex; gap:8px; flex-wrap:wrap; margin: 14px 0; }
+    .btn {
+      appearance:none; border:1px solid #2a3c55; background:#0f1722; color:#e8eef7;
+      border-radius:12px; padding:10px 12px; cursor:pointer; min-width:48px;
+      transition: transform .05s ease, background .15s ease, border-color .15s ease;
+    }
+    .btn:hover { background:#142033; border-color:#385274; }
+    .btn:active { transform: translateY(1px); }
+    .primary { background:#1a2a44; border-color:#44648a; }
+    .row { display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-top: 12px; }
+    .pill { display:inline-flex; gap:8px; align-items:center; background:#0f1722; border:1px solid #223145; border-radius:999px; padding:6px 10px; font-size: 13px; color:#cdd8e7; }
+    .danger { color:#ffb3b3; }
+    .ok { color:#b7ffcf; }
+    .warn { color:#ffe3a3; }
+    .hr { height:1px; background:#223145; margin: 18px 0; }
+    a { color:#7fb8ff; }
+    .hidden { display:none; }
+    .small { font-size: 14px; }
+    textarea { width:100%; min-height:70px; border-radius:12px; border:1px solid #223145; background:#0f1722; color:#e8eef7; padding:10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Test “Quanto sei triste?”</h1>
+      <p class="muted">
+        Rispondi pensando agli <b>ultimi 7 giorni</b>. Per ogni domanda scegli un valore da <b>1</b> (per niente) a <b>10</b> (moltissimo).
+        <br/>Questo test è <b>educativo</b>, non è una diagnosi.
+      </p>
+
+      <div id="screenStart">
+        <div class="hr"></div>
+        <p><b>Scala 1–10</b>: 1 = mai / per niente • 10 = sempre / moltissimo</p>
+        <button class="btn primary" id="startBtn">Inizia</button>
+      </div>
+
+      <div id="screenQuiz" class="hidden">
+        <div class="bar" aria-label="progresso"><div id="progressFill"></div></div>
+        <div class="row">
+          <span class="pill">Domanda <b id="qIndex">1</b>/<b id="qTotal">10</b></span>
+          <span class="pill">Punteggio attuale: <b id="scoreNow">0</b></span>
+        </div>
+
+        <div class="q" id="questionText"></div>
+        <div class="scale" id="scaleButtons"></div>
+
+        <div class="row">
+          <button class="btn" id="backBtn">← Indietro</button>
+          <button class="btn" id="skipBtn" title="Sconsigliato: meglio rispondere">Salta</button>
+        </div>
+
+        <p class="muted small">
+          Suggerimento: rispondi “di pancia” ma in modo onesto. Nessuna risposta è “sbagliata”.
+        </p>
+      </div>
+
+      <div id="screenResult" class="hidden">
+        <div class="hr"></div>
+        <h2 style="margin:0 0 8px;">Risultato</h2>
+        <p>
+          Il tuo livello di tristezza (0–100) è:
+          <span class="pill" style="font-size:16px;"><b id="finalScore">0</b>/100</span>
+        </p>
+        <p id="bandText"></p>
+
+        <div class="hr"></div>
+        <p class="muted">
+          <b>Se hai pensieri di farti del male</b> o ti senti in pericolo, parlane subito con un adulto di fiducia e cerca aiuto professionale.
+          In Italia, in emergenza chiama il <b>112</b>.
+        </p>
+
+        <div class="hr"></div>
+        <p class="small"><b>Nota personale (facoltativa)</b>: cosa ti rende più triste ultimamente?</p>
+        <textarea id="noteBox" placeholder="Scrivi qui (non viene inviato a nessuno: resta sul tuo dispositivo)."></textarea>
+
+        <div class="row">
+          <button class="btn primary" id="restartBtn">Rifai il test</button>
+          <button class="btn" id="copyBtn">Copia risultato</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // Domande (ultimi 7 giorni) — pensate per adolescenti/giovani, non diagnostiche
+  const questions = [
+    "Quanto spesso ti sei sentito giù, svuotato o senza energia?",
+    "Quanto ti è capitato di perdere interesse per cose che di solito ti piacciono?",
+    "Quanto ti è sembrato difficile alzarti, iniziare o portare avanti le attività quotidiane?",
+    "Quanto ti sei sentito solo o non capito, anche in mezzo agli altri?",
+    "Quanto ti sei giudicato o ti sei sentito “non abbastanza”?",
+    "Quanto hai avuto voglia di isolarti o di evitare gli altri?",
+    "Quanto hai dormito male (difficoltà ad addormentarti, risvegli, sonno non ristoratore)?",
+    "Quanto ti è capitato di piangere o di avere un nodo alla gola senza motivo chiaro?",
+    "Quanto ti sei sentito senza speranza rispetto al futuro vicino (settimane/mesi)?",
+    "Quanto spesso la tristezza ha influenzato scuola/lavoro, amicizie o famiglia?"
+  ];
+
+  // Stato
+  let i = 0;
+  const answers = new Array(questions.length).fill(null);
+
+  // Elementi
+  const screenStart = document.getElementById("screenStart");
+  const screenQuiz = document.getElementById("screenQuiz");
+  const screenResult = document.getElementById("screenResult");
+
+  const qText = document.getElementById("questionText");
+  const qIndex = document.getElementById("qIndex");
+  const qTotal = document.getElementById("qTotal");
+  const scoreNow = document.getElementById("scoreNow");
+  const scaleButtons = document.getElementById("scaleButtons");
+  const progressFill = document.getElementById("progressFill");
+
+  const finalScore = document.getElementById("finalScore");
+  const bandText = document.getElementById("bandText");
+
+  // Bottoni
+  document.getElementById("startBtn").addEventListener("click", () => {
+    screenStart.classList.add("hidden");
+    screenQuiz.classList.remove("hidden");
+    render();
+  });
+
+  document.getElementById("backBtn").addEventListener("click", () => {
+    if (i > 0) { i--; render(); }
+  });
+
+  document.getElementById("skipBtn").addEventListener("click", () => {
+    // Salta: lascia null e vai avanti
+    if (i < questions.length - 1) { i++; render(); }
+    else finish();
+  });
+
+  document.getElementById("restartBtn").addEventListener("click", () => {
+    i = 0;
+    for (let k=0;k<answers.length;k++) answers[k]=null;
+    document.getElementById("noteBox").value = "";
+    screenResult.classList.add("hidden");
+    screenQuiz.classList.remove("hidden");
+    render();
+  });
+
+  document.getElementById("copyBtn").addEventListener("click", async () => {
+    const text = `Risultato test tristezza: ${finalScore.textContent}/100. ${bandText.textContent.replace(/\s+/g,' ').trim()}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      alert("Risultato copiato!");
+    } catch (e) {
+      alert("Non riesco a copiare automaticamente. Seleziona e copia manualmente.");
+    }
+  });
+
+  function currentTotal() {
+    // Converti risposte 1–10 in 0–100: somma - 1 per ogni risposta, max 9 per domanda
+    // Null = 0 (conservativo). Puoi cambiare se preferisci obbligare la risposta.
+    let sum = 0;
+    for (const a of answers) {
+      if (a !== null) sum += (a - 1); // 0..9
+    }
+    const max = questions.length * 9;
+    return Math.round((sum / max) * 100);
+  }
+
+  function render() {
+    qTotal.textContent = questions.length;
+    qIndex.textContent = (i + 1).toString();
+    qText.textContent = questions[i];
+
+    // Progress
+    const progress = Math.round(((i) / questions.length) * 100);
+    progressFill.style.width = progress + "%";
+
+    // Score parziale
+    scoreNow.textContent = currentTotal().toString();
+
+    // Pulsanti 1..10
+    scaleButtons.innerHTML = "";
+    for (let v = 1; v <= 10; v++) {
+      const b = document.createElement("button");
+      b.className = "btn" + (answers[i] === v ? " primary" : "");
+      b.textContent = v.toString();
+      b.setAttribute("aria-label", "Risposta " + v);
+      b.addEventListener("click", () => {
+        answers[i] = v;
+        if (i < questions.length - 1) { i++; render(); }
+        else finish();
+      });
+      scaleButtons.appendChild(b);
+    }
+
+    // Indietro disabilitato alla prima
+    document.getElementById("backBtn").disabled = (i === 0);
+  }
+
+  function finish() {
+    const score = currentTotal();
+    finalScore.textContent = score.toString();
+
+    // Fasce interpretative (educative)
+    let msg = "";
+    if (score <= 20) {
+      msg = "Basso: tristezza presente in modo lieve/occasionale. Se vuoi, osserva cosa la fa salire e cosa ti aiuta a recuperare.";
+      bandText.className = "ok";
+    } else if (score <= 45) {
+      msg = "Medio: tristezza abbastanza frequente. Potrebbe aiutare parlarne con qualcuno di fiducia e curare sonno, routine e attività che ti fanno bene.";
+      bandText.className = "warn";
+    } else if (score <= 70) {
+      msg = "Alto: tristezza spesso intensa o impattante. Valuta seriamente un confronto con un adulto di fiducia o un professionista (psicologo/medico).";
+      bandText.className = "danger";
+    } else {
+      msg = "Molto alto: tristezza molto intensa e probabile impatto sulla vita quotidiana. È consigliato chiedere aiuto professionale il prima possibile.";
+      bandText.className = "danger";
+    }
+    bandText.textContent = msg;
+
+    // Mostra risultati
+    screenQuiz.classList.add("hidden");
+    screenResult.classList.remove("hidden");
+    progressFill.style.width = "100%";
+  }
+</script>
+</body>
+</html>
